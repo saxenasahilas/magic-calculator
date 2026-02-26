@@ -29,20 +29,20 @@ export default function Calculator() {
     useEffect(() => {
         let numericValue = NaN;
 
-        // If display is not zero/error, prioritize it
-        if (display !== '0' && display !== 'Error') {
-            numericValue = Number(display);
-        }
-        // Otherwise, if there's a formula, try to evaluate the "live" result
-        else if (formula) {
-            try {
-                const sanitizedFormula = formula.replace(/×/g, '*').replace(/÷/g, '/');
+        try {
+            const fullFormula = formula + display;
+            // Only attempt eval if there's an operator or it's a valid non-zero sequence
+            if (fullFormula.trim() !== '' && display !== 'Error') {
+                const sanitizedFormula = fullFormula.replace(/×/g, '*').replace(/÷/g, '/');
                 const result = new Function(`return ${sanitizedFormula}`)();
                 if (typeof result === 'number' && isFinite(result)) {
                     numericValue = result;
                 }
-            } catch (e) {
-                // Silently ignore incomplete formula eval
+            }
+        } catch (e) {
+            // Incomplete formula fallback (e.g., "5 + ")
+            if (display !== '0' && display !== 'Error') {
+                numericValue = Number(display);
             }
         }
 
