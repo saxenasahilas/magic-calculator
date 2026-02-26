@@ -24,6 +24,36 @@ export default function Calculator() {
     const [display, setDisplay] = useState('0');
     const [formula, setFormula] = useState('');
     const [insights, setInsights] = useState<NumberInsight[]>([]);
+    const [showTooltip, setShowTooltip] = useState(false);
+    const [particles, setParticles] = useState<{ id: number; x: number; y: number; color: string }[]>([]);
+
+    const spawnParticles = (e: React.MouseEvent) => {
+        const parentRect = e.currentTarget.parentElement?.closest('.glass-panel')?.getBoundingClientRect();
+
+        if (!parentRect) return;
+
+        const x = e.clientX - parentRect.left;
+        const y = e.clientY - parentRect.top;
+
+        const newParticles = Array.from({ length: 12 }).map((_, i) => ({
+            id: Math.random() + i,
+            x: x,
+            y: y,
+            color: Math.random() > 0.5 ? '#818cf8' : '#c084fc'
+        }));
+        setParticles(prev => [...prev, ...newParticles].slice(-40));
+        setTimeout(() => {
+            setParticles(prev => prev.filter(p => !newParticles.find(np => np.id === p.id)));
+        }, 800);
+    };
+
+    // Close tooltip on click outside
+    useEffect(() => {
+        if (!showTooltip) return;
+        const handleOutsideClick = () => setShowTooltip(false);
+        window.addEventListener('click', handleOutsideClick);
+        return () => window.removeEventListener('click', handleOutsideClick);
+    }, [showTooltip]);
 
     // Real-time Magic Insights
     useEffect(() => {
@@ -52,6 +82,7 @@ export default function Calculator() {
             setInsights([]);
         }
     }, [display, formula]);
+
 
     const handleNumber = (num: string) => {
         setDisplay(prev => {
@@ -128,7 +159,7 @@ export default function Calculator() {
         <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="glass-panel w-full max-w-[400px] rounded-[3rem] p-8 pb-10 flex flex-col shadow-2xl relative overflow-hidden"
+            className="glass-panel w-full max-w-[400px] rounded-[3rem] p-8 pb-10 flex flex-col shadow-2xl relative"
         >
             {/* Decorative Glow */}
             <div className="absolute top-[-10%] right-[-10%] w-64 h-64 bg-indigo-600/20 blur-[100px] rounded-full pointer-events-none" />
@@ -142,9 +173,37 @@ export default function Calculator() {
                     </div>
                     <span className="font-bold text-lg tracking-tight text-white/90">Magic Calc</span>
                 </div>
-                <button className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-white/5 transition-colors">
-                    <Info size={20} className="text-white/40" />
-                </button>
+                <div className="relative">
+                    <button
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setShowTooltip(!showTooltip);
+                            spawnParticles(e);
+                        }}
+                        className="w-12 h-12 -mr-1 rounded-full flex items-center justify-center hover:bg-white/10 active:bg-white/20 transition-all z-50 pointer-events-auto"
+                    >
+                        <Info size={24} className={cn("transition-colors", showTooltip ? "text-indigo-400" : "text-white/40")} />
+                    </button>
+
+                    <AnimatePresence>
+                        {showTooltip && (
+                            <motion.div
+                                initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, y: 5, scale: 0.95 }}
+                                className="absolute right-0 top-12 w-64 p-4 rounded-2xl bg-[#1A1A2E]/90 border border-white/10 shadow-2xl backdrop-blur-xl z-50 pointer-events-none"
+                            >
+                                <div className="text-indigo-400 font-bold mb-1 flex items-center gap-2 text-sm">
+                                    <Sparkles size={14} />
+                                    The Magic
+                                </div>
+                                <p className="text-white/60 text-xs leading-relaxed">
+                                    Magic Calculator analyzes your formulas in real-time to find mathematical properties and <span className="text-white/90 font-medium">Magic Pairs</span> (consecutive products).
+                                </p>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </div>
             </div>
 
             {/* Display Area */}
@@ -195,7 +254,10 @@ export default function Calculator() {
                 {buttons.map((btn, idx) => (
                     <motion.button
                         key={idx}
-                        onClick={btn.action}
+                        onClick={(e) => {
+                            spawnParticles(e);
+                            btn.action();
+                        }}
                         whileHover={{ scale: 1.02, backgroundColor: "rgba(255, 255, 255, 0.1)" }}
                         whileTap={{ scale: 0.94, filter: "brightness(1.2)" }}
                         transition={{ type: "spring", stiffness: 500, damping: 25 }}
@@ -214,6 +276,37 @@ export default function Calculator() {
             {/* Footer Indicator */}
             <div className="mt-8 flex justify-center">
                 <div className="w-24 h-1 bg-white/10 rounded-full" />
+            </div>
+
+            {/* Glitter Effect Overlay */}
+            <div className="absolute inset-0 pointer-events-none z-[100] overflow-visible">
+                <AnimatePresence>
+                    {particles.map(particle => (
+                        <motion.div
+                            key={particle.id}
+                            initial={{
+                                opacity: 1,
+                                scale: 0.5,
+                                x: particle.x,
+                                y: particle.y
+                            }}
+                            animate={{
+                                opacity: 0,
+                                scale: 1.5,
+                                x: particle.x + (Math.random() - 0.5) * 200,
+                                y: particle.y + (Math.random() - 0.5) * 200,
+                                rotate: Math.random() * 360
+                            }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 1, ease: "easeOut" }}
+                            className="absolute w-1.5 h-1.5 rounded-full blur-[0.5px]"
+                            style={{
+                                backgroundColor: particle.color,
+                                boxShadow: `0 0 10px ${particle.color}`
+                            }}
+                        />
+                    ))}
+                </AnimatePresence>
             </div>
         </motion.div>
     );
