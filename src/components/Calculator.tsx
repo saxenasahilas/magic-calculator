@@ -27,18 +27,31 @@ export default function Calculator() {
 
     // Real-time Magic Insights
     useEffect(() => {
-        if (display === 'Error' || display === '0' || display === '') {
-            setInsights([]);
-            return;
+        let numericValue = NaN;
+
+        // If display is not zero/error, prioritize it
+        if (display !== '0' && display !== 'Error') {
+            numericValue = Number(display);
+        }
+        // Otherwise, if there's a formula, try to evaluate the "live" result
+        else if (formula) {
+            try {
+                const sanitizedFormula = formula.replace(/×/g, '*').replace(/÷/g, '/');
+                const result = new Function(`return ${sanitizedFormula}`)();
+                if (typeof result === 'number' && isFinite(result)) {
+                    numericValue = result;
+                }
+            } catch (e) {
+                // Silently ignore incomplete formula eval
+            }
         }
 
-        const numericValue = Number(display);
-        if (!isNaN(numericValue)) {
+        if (!isNaN(numericValue) && numericValue !== 0) {
             setInsights(analyzeNumber(numericValue));
         } else {
             setInsights([]);
         }
-    }, [display]);
+    }, [display, formula]);
 
     const handleNumber = (num: string) => {
         setDisplay(prev => {
@@ -72,6 +85,12 @@ export default function Calculator() {
             const sanitizedFormula = fullFormula.replace(/×/g, '*').replace(/÷/g, '/');
             const result = new Function(`return ${sanitizedFormula}`)();
 
+            if (result === undefined || result === null || isNaN(result) || !isFinite(result)) {
+                setDisplay('Error');
+                setFormula('');
+                return;
+            }
+
             const roundedResult = Number(result.toFixed(10)).toString();
             const finalDisplay = roundedResult.replace(/\.?0+$/, '');
 
@@ -79,6 +98,7 @@ export default function Calculator() {
             setFormula('');
         } catch (error) {
             setDisplay('Error');
+            setFormula('');
         }
     };
 
@@ -173,18 +193,21 @@ export default function Calculator() {
             {/* Numpad */}
             <div className="grid grid-cols-4 gap-4 relative z-10">
                 {buttons.map((btn, idx) => (
-                    <button
+                    <motion.button
                         key={idx}
                         onClick={btn.action}
+                        whileHover={{ scale: 1.02, backgroundColor: "rgba(255, 255, 255, 0.1)" }}
+                        whileTap={{ scale: 0.94, filter: "brightness(1.2)" }}
+                        transition={{ type: "spring", stiffness: 500, damping: 25 }}
                         className={cn(
-                            "h-16 sm:h-20 rounded-[1.75rem] flex items-center justify-center text-2xl font-semibold glass-btn",
+                            "h-16 sm:h-20 rounded-[2rem] flex items-center justify-center text-2xl font-semibold glass-btn outline-none ring-0",
                             btn.type === 'operator' && "btn-secondary text-indigo-400",
                             btn.type === 'equal' && "btn-primary text-white text-3xl",
                             btn.className
                         )}
                     >
                         {btn.icon || btn.label}
-                    </button>
+                    </motion.button>
                 ))}
             </div>
 

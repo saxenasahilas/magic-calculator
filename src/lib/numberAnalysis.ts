@@ -34,6 +34,12 @@ export function analyzeNumber(num: number): NumberInsight[] {
       insights.push({ label: 'Palindrome', value: 'Palindrome', type: 'property' });
     }
 
+    // Consecutive Multiplication (Pronic Number)
+    const pronic = isPronic(num);
+    if (pronic) {
+      insights.push({ label: 'Magic Pair', value: `${pronic}×${pronic + 1}`, type: 'property' });
+    }
+
 
   } else {
     // 2. Decimal properties
@@ -58,6 +64,13 @@ function isPrime(n: number): boolean {
     if (n % i === 0 || n % (i + 2) === 0) return false;
   }
   return true;
+}
+
+function isPronic(n: number): number | null {
+  if (n < 0) return null;
+  const root = Math.floor(Math.sqrt(n));
+  if (root * (root + 1) === n) return root;
+  return null;
 }
 
 
